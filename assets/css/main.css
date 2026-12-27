@@ -5,3 +5,8 @@
 .label {
   @apply cursor-pointer;
 }
+
+.task-list > li {
+  position: relative;
+}
+

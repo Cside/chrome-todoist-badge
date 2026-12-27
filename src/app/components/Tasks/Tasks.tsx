@@ -26,7 +26,7 @@ const CenteredSpinner = () => <Spinner className="m-5" />;
 
 function renderTaskList(tasks: TaskTreeNode[]): React.ReactNode {
   return (
-    <ul className="ml-4 list-disc pl-2">
+    <ul className="task-list ml-3 pl-1">
       {tasks.map(({ task, children }) => (
         <li key={task.id}>
           {/* Markdown の中に a タグが入り込みうるため、div にする */}
