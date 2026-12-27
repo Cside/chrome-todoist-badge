@@ -8,6 +8,33 @@ import type {
 } from "../../../../types";
 
 const undefinedKey = "undefined";
+
+export type TaskTreeNode = { task: Api.Task; children: TaskTreeNode[] };
+
+export const buildTaskTree = (tasks: Api.Task[]): TaskTreeNode[] => {
+  const nodes = new Map(
+    tasks.map((task) => [task.id, { task, children: [] as TaskTreeNode[] }]),
+  );
+  const roots: TaskTreeNode[] = [];
+
+  for (const task of tasks) {
+    const node = nodes.get(task.id);
+    if (!node) continue;
+    const parent =
+      task.parentId !== undefined ? nodes.get(task.parentId) : undefined;
+    // A filtered result may omit the parent. Keep that task visible at the root.
+    if (parent !== undefined && parent !== node) parent.children.push(node);
+    else roots.push(node);
+  }
+
+  const sort = (nodes: TaskTreeNode[]) => {
+    nodes.sort((a, b) => a.task.childOrder - b.task.childOrder);
+    for (const node of nodes) sort(node.children);
+  };
+  sort(roots);
+  return roots;
+};
+
 export const groupTasksBySection = ({
   tasks,
   sections,

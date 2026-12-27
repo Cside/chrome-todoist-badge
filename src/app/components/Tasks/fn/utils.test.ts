@@ -1,5 +1,39 @@
 import type { Api } from "../../../../types";
-import { groupTasksByProject, groupTasksBySection } from "./utils";
+import { buildTaskTree, groupTasksByProject, groupTasksBySection } from "./utils";
+
+describe(`${buildTaskTree.name}()`, () => {
+  const task = (id: string, childOrder: number, parentId?: string): Api.Task => ({
+    id,
+    childOrder,
+    parentId,
+    content: id,
+    projectId: "project",
+    sectionId: undefined,
+  });
+
+  test("親子を並べ替え、複数階層のツリーを作る", () => {
+    const parent = task("parent", 2);
+    const child = task("child", 3, "parent");
+    const grandchild = task("grandchild", 1, "child");
+    const sibling = task("sibling", 1, "parent");
+    const first = task("first", 1);
+    expect(buildTaskTree([child, grandchild, parent, sibling, first])).toEqual([
+      { task: first, children: [] },
+      {
+        task: parent,
+        children: [
+          { task: sibling, children: [] },
+          { task: child, children: [{ task: grandchild, children: [] }] },
+        ],
+      },
+    ]);
+  });
+
+  test("親がフィルター結果にないタスクも表示する", () => {
+    const orphan = task("orphan", 1, "absent");
+    expect(buildTaskTree([orphan])).toEqual([{ task: orphan, children: [] }]);
+  });
+});
 
 describe(`${groupTasksBySection.name}()`, () => {
   const SECTION_1: Api.Section = {
