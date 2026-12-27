@@ -2,18 +2,18 @@ import todoistIcon from "@/assets/images/todoist.webp";
 import { uniq } from "es-toolkit/compat";
 import { difference } from "lodash-es";
 import Markdown from "markdown-to-jsx";
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { NavLink } from "react-router-dom";
 import { useCachedProjects } from "../../../api/projects/useProjects";
 import { useCachedSections } from "../../../api/sections/useSections";
 import { useCachedTasks } from "../../../api/tasks/useTasks";
 import { PATH_TO } from "../../../constants/paths";
 import { WEB_APP_URL_FOR } from "../../../constants/urls";
-import type { Api } from "../../../types";
 import { useBadgeUpdate_andSetCache } from "../../hooks/useBadgeUpdate_andSetCache";
 import { Spinner } from "../Spinner";
 import { DonationOrReviewButton } from "./DonationOrReviewButton";
-import { groupTasksByProject, groupTasksBySection } from "./fn/utils";
+import { buildTaskTree, groupTasksByProject, groupTasksBySection } from "./fn/utils";
+import type { TaskTreeNode } from "./fn/utils";
 import { useWebAppUrl } from "./hooks";
 
 const api = { useCachedTasks, useCachedSections, useCachedProjects };
@@ -23,6 +23,37 @@ const PATH_TO_OPTIONS = addFromParam(PATH_TO.OPTIONS);
 
 // eslint-disable-next-line react-refresh/only-export-components
 const CenteredSpinner = () => <Spinner className="m-5" />;
+
+function renderTaskList(tasks: TaskTreeNode[]): React.ReactNode {
+  return (
+    <ul className="ml-4 list-disc pl-2">
+      {tasks.map(({ task, children }) => (
+        <li key={task.id}>
+          {/* Markdown の中に a タグが入り込みうるため、div にする */}
+          <div
+            className="link link-hover m-0"
+            onClick={(event) => {
+              if (event.target instanceof HTMLAnchorElement) {
+                event.preventDefault();
+                window.open(event.target.href);
+                return;
+              }
+              window.open(WEB_APP_URL_FOR.TASK_BY(task.id));
+            }}
+          >
+            {/* 「------------」は Markdown にしない */}
+            {/^-+$/.test(task.content) ? (
+              task.content
+            ) : (
+              <Markdown>{task.content}</Markdown>
+            )}
+          </div>
+          {children.length > 0 && renderTaskList(children)}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Tasks_Suspended() {
   const [isCacheAvailable, setIsCacheAvailable] = useState(true);
@@ -103,38 +134,6 @@ export default function Tasks_Suspended() {
 
   useBadgeUpdate_andSetCache({ tasks, areTasksLoaded: areTasksSucceeded });
 
-  // 共通化: タスクリストの描画
-  const renderTaskList = useCallback(
-    (tasks: Api.Task[]) => (
-      <ul>
-        {tasks.map((task) => (
-          <li key={task.id}>
-            {/* Markdown の中に a タグが入り込みうるため、div にする */}
-            <div
-              className="link link-hover m-0"
-              onClick={(event) => {
-                if (event.target instanceof HTMLAnchorElement) {
-                  event.preventDefault();
-                  window.open(event.target.href);
-                  return;
-                }
-                window.open(WEB_APP_URL_FOR.TASK_BY(task.id));
-              }}
-            >
-              {/* 「------------」は Markdown にしない */}
-              {/^-+$/.test(task.content) ? (
-                task.content
-              ) : (
-                <Markdown>{task.content}</Markdown>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-    ),
-    [],
-  );
-
   const GroupedTasks = useMemo(() => {
     if (unknownProjects.length > 0 || unknownSections.length > 0)
       return <CenteredSpinner />;
@@ -148,7 +147,7 @@ export default function Tasks_Suspended() {
           {group.section !== undefined && (
             <h2 className="my-4">{group.section.name}</h2>
           )}
-          {renderTaskList(group.tasks)}
+          {renderTaskList(buildTaskTree(group.tasks))}
         </React.Fragment>
       ));
       return groupedTasks.length > 0 ? (
@@ -164,7 +163,7 @@ export default function Tasks_Suspended() {
       }).map((group) => (
         <React.Fragment key={group.project.id}>
           <h2 className="my-4">{group.project.name}</h2>
-          {renderTaskList(group.tasks)}
+          {renderTaskList(buildTaskTree(group.tasks))}
         </React.Fragment>
       ));
       return groupedTasks.length > 0 ? (

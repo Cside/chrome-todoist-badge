@@ -1,2 +1,5 @@
-ignoredBuiltDependencies:
-  - '@biomejs/biome'
+allowBuilds:
+  '@biomejs/biome': false
+  dtrace-provider: false
+  esbuild: false
+  spawn-sync: false

@@ -14,6 +14,7 @@ export namespace Api {
 
   export type Task = {
     id: TaskId;
+    parentId?: TaskId;
     childOrder: number;
     content: string;
     projectId: ProjectId;
